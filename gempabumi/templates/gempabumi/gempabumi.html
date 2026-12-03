@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>WebGIS Gempa Bumi - BMKG</title>
+
+    <!-- Leaflet CSS -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+        }
+
+        header {
+            background: #173b65;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 {
+            margin: 0;
+            font-size: 20px;
+        }
+
+        header button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .container {
+            display: flex;
+            height: calc(100vh - 60px);
+        }
+
+        .sidebar {
+            width: 360px;
+            background: white;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .sidebar h3 {
+            margin-top: 0;
+        }
+
+        .gempa-item {
+            border-bottom: 1px solid #ddd;
+            padding: 12px 5px;
+            cursor: pointer;
+        }
+
+        .gempa-item:hover {
+            background: #f1f5f9;
+        }
+
+        .mag {
+            display: inline-block;
+            color: white;
+            background: #d9534f;
+            padding: 5px 8px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .wilayah {
+            font-weight: bold;
+            margin: 7px 0;
+        }
+
+        .info {
+            font-size: 13px;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        #map {
+            flex: 1;
+            height: 100%;
+        }
+
+        .legend {
+            background: white;
+            padding: 12px;
+            border-radius: 5px;
+            line-height: 1.7;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.3);
+        }
+
+        .circle {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        footer {
+            font-size: 12px;
+            color: #666;
+            padding: 10px;
+        }
+
+        @media (max-width: 700px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: 40%;
+            }
+
+            #map {
+                height: 60%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>15 Gempa Terkini (M 5.0+)</h2>
+
+    <button onclick="location.reload()">
+        Muat Ulang
+    </button>
+</header>
+
+<div class="container">
+
+    <!-- Sidebar daftar gempa -->
+    <div class="sidebar">
+
+        <h3>Daftar Gempa</h3>
+
+        {% if error %}
+            <div class="error">
+                Gagal mengambil data BMKG: {{ error }}
+            </div>
+        {% endif %}
+
+        {% for gempa in data_gempa %}
+
+            <div class="gempa-item"
+                 onclick="fokusGempa({{ forloop.counter0 }})">
+
+                <span class="mag">
+                    {{ gempa.Magnitude }}
+                </span>
+
+                <div class="wilayah">
+                    {{ gempa.Wilayah }}
+                </div>
+
+                <div class="info">
+                    {{ gempa.Tanggal }} | {{ gempa.Jam }}<br>
+                    Kedalaman: {{ gempa.Kedalaman }}
+                </div>
+
+            </div>
+
+        {% empty %}
+
+            <p>Belum ada data gempa.</p>
+
+        {% endfor %}
+
+        <footer>
+            Sumber data: BMKG
+        </footer>
+
+    </div>
+
+    <!-- Area peta -->
+    <div id="map"></div>
+
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Data gempa Django dikirim ke JavaScript -->
+{{ data_gempa|json_script:"data-gempa" }}
+
+<script>
+
+    // Mengambil data JSON dari Django
+    var dataGempa = JSON.parse(
+        document.getElementById("data-gempa").textContent
+    );
+
+    // Membuat peta Indonesia
+    var map = L.map('map').setView([-2.5, 118], 5);
+
+    // Basemap OpenStreetMap
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Menyimpan marker
+    var markers = [];
+
+    // Fungsi kategori kedalaman
+    function warnaKedalaman(kedalaman) {
+
+        var depth = parseFloat(kedalaman);
+
+        if (depth < 70) {
+            return "red";
+        }
+        else if (depth <= 300) {
+            return "orange";
+        }
+        else {
+            return "green";
+        }
+    }
+
+    // Membuat marker dari data gempa
+    dataGempa.forEach(function(gempa, index) {
+
+        // Mengambil koordinat latitude dan longitude
+        var koordinat = gempa.Coordinates.split(",");
+
+        var lat = parseFloat(koordinat[0]);
+        var lon = parseFloat(koordinat[1]);
+
+        // Mengambil nilai kedalaman
+        var depth = parseFloat(gempa.Kedalaman);
+
+        // Mengambil nilai magnitude
+        var magnitude = parseFloat(gempa.Magnitude);
+
+        // Menentukan warna marker
+        var color = warnaKedalaman(depth);
+
+        // Membuat circle marker
+        var marker = L.circleMarker([lat, lon], {
+            radius: 5 + magnitude,
+            color: color,
+            fillColor: color,
+            fillOpacity: 0.7
+        }).addTo(map);
+
+        // Popup informasi gempa
+        marker.bindPopup(`
+            <b>Gempa Bumi</b><br>
+            Magnitude: ${gempa.Magnitude}<br>
+            Kedalaman: ${gempa.Kedalaman}<br>
+            Wilayah: ${gempa.Wilayah}<br>
+            Tanggal: ${gempa.Tanggal}<br>
+            Jam: ${gempa.Jam}<br>
+            Potensi: ${gempa.Potensi}
+        `);
+
+        // Simpan marker
+        markers.push(marker);
+
+    });
+
+    // Fungsi fokus ke gempa ketika daftar diklik
+    function fokusGempa(index) {
+
+        var marker = markers[index];
+
+        if (marker) {
+            map.setView(marker.getLatLng(), 7);
+            marker.openPopup();
+        }
+
+    }
+
+    // Membuat legenda peta
+    var legend = L.control({position: 'bottomright'});
+
+    legend.onAdd = function(map) {
+
+        var div = L.DomUtil.create('div', 'legend');
+
+        div.innerHTML = `
+            <b>Kedalaman Gempa</b><br>
+            <span class="circle" style="background:red"></span>
+            Dangkal (&lt; 70 km)<br>
+
+            <span class="circle" style="background:orange"></span>
+            Menengah (70-300 km)<br>
+
+            <span class="circle" style="background:green"></span>
+            Dalam (&gt; 300 km)
+        `;
+
+        return div;
+    };
+
+    legend.addTo(map);
+
+</script>
+
+</body>
+</html>

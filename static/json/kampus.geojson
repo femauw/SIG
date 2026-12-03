@@ -1,0 +1,21 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "nama": "Kampus A STT-NF" },
+      "geometry": {
+        "coordinates": [106.843927, -6.363042],
+        "type": "Point"
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "nama": "Kampus B STT-NF" },
+      "geometry": {
+        "coordinates": [106.832612, -6.3529245],
+        "type": "Point"
+      }
+    }
+  ]
+}

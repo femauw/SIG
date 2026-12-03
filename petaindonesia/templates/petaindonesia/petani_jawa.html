@@ -1,0 +1,122 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>Peta Petani Pulau Jawa 2024</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; }
+    header { background: #1b5e20; color: #fff; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; }
+    header h2 { margin: 0; font-size: 18px; }
+    #map { height: calc(100vh - 54px); }
+    .legend { background: #fff; padding: 8px 10px; border-radius: 4px; box-shadow: 0 0 6px rgba(0,0,0,.3); font-size: 12px; line-height: 18px; }
+    .legend i { display: inline-block; width: 16px; height: 12px; margin-right: 6px; opacity: .85; }
+  </style>
+</head>
+<body>
+  <header>
+    <h2>Peta Seharan Petani dan Lahan Pertanian di Pulau Jawa Tahun 2024</h2>
+    <label>Warna menurut:
+      <select id="pilih">
+        <option value="kepadatan">Kepadatan penduduk</option>
+        <option value="petani">Jumlah petani</option>
+        <option value="lahan">Luas lahan pertanian</option>
+        <option value="populasi">Populasi</option>
+      </select>
+    </label>
+  </header>
+  <div id="map"></div>
+
+  <script>
+    var BASE = "{% static 'json/' %}";
+    var KODE = ['31', '32', '33', '34', '35', '36'];
+
+    var VAR = {
+      kepadatan: { label: 'Kepadatan penduduk (jiwa/km²)', nilai: function (d) { return d.populasi / d.luas; },
+                   warna: ['#fee5d9', '#fcae91', '#fb6a4a', '#de2d26', '#a50f15'] },
+      petani:    { label: 'Jumlah petani (unit)', nilai: function (d) { return d.petani; },
+                   warna: ['#edf8e9', '#bae4b3', '#74c476', '#31a354', '#006d2c'] },
+      lahan:     { label: 'Luas lahan pertanian (ha)', nilai: function (d) { return d.lahan; },
+                   warna: ['#eff3ff', '#bdd7e7', '#6baed6', '#3182bd', '#08519c'] },
+      populasi:  { label: 'Populasi (jiwa)', nilai: function (d) { return d.populasi; },
+                   warna: ['#feedde', '#fdbe85', '#fd8d3c', '#e6550d', '#a63603'] }
+    };
+
+    var map = L.map('map').setView([-7.3, 110.5], 7);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+
+    var data = {}, layers = [], aktif = 'kepadatan';
+
+    function fmt(n) { return Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 }); }
+
+    function batas(key) {
+      var v = Object.keys(data).map(function (k) { return VAR[key].nilai(data[k]); }).sort(function (a, b) { return a - b; });
+      var b = [];
+      for (var i = 0; i <= 5; i++) b.push(v[Math.round(i * (v.length - 1) / 5)]);
+      return b;
+    }
+
+    function warna(key, val) {
+      var b = batas(key), c = 0;
+      for (var i = 0; i < 5; i++) if (val >= b[i]) c = i;
+      return VAR[key].warna[c];
+    }
+
+    function popup(k) {
+      var d = data[k];
+      return '<b>' + d.nama + '</b><br>Tahun: ' + d.tahun +
+        '<br>Luas: ' + fmt(d.luas) + ' km²' +
+        '<br>Populasi: ' + fmt(d.populasi) + ' jiwa' +
+        '<br>Kepadatan: ' + fmt(d.populasi / d.luas) + ' jiwa/km²' +
+        '<br>Jumlah petani: ' + fmt(d.petani) +
+        '<br>Lahan pertanian: ' + fmt(d.lahan) + ' ha';
+    }
+
+    var legend = L.control({ position: 'bottomright' });
+    legend.onAdd = function () { this._div = L.DomUtil.create('div', 'legend'); return this._div; };
+    legend.update = function () {
+      var b = batas(aktif), html = '<b>' + VAR[aktif].label + '</b><br>';
+      for (var i = 0; i < 5; i++) {
+        html += '<i style="background:' + VAR[aktif].warna[i] + '"></i>' + fmt(b[i]) + ' – ' + fmt(b[i + 1]) + '<br>';
+      }
+      this._div.innerHTML = html;
+    };
+    legend.addTo(map);
+
+    function warnai() {
+      layers.forEach(function (l) {
+        l.setStyle({ fillColor: warna(aktif, VAR[aktif].nilai(data[l.kode])),
+                     weight: 1, color: '#555', fillOpacity: 0.8 });
+      });
+      legend.update();
+    }
+
+    var ambil = [fetch(BASE + 'petani_jawa.json').then(function (r) { return r.json(); })]
+      .concat(KODE.map(function (k) { return fetch(BASE + k + '.geojson').then(function (r) { return r.json(); }); }));
+
+    Promise.all(ambil).then(function (res) {
+      res[0].forEach(function (d) {
+        data[String(d.kode)] = { nama: d.nama, tahun: d.tahun, luas: Number(d.luas),
+          populasi: Number(d.populasi), petani: Number(d.petani), lahan: Number(d.lahan) };
+      });
+      KODE.forEach(function (k, i) {
+        L.geoJSON(res[i + 1], {
+          onEachFeature: function (f, l) { l.kode = k; l.bindPopup(popup(k)); layers.push(l); }
+        }).addTo(map);
+      });
+      warnai();
+      map.fitBounds(L.featureGroup(layers).getBounds());
+    });
+
+    document.getElementById('pilih').addEventListener('change', function () {
+      aktif = this.value;
+      warnai();
+    });
+  </script>
+</body>
+</html>

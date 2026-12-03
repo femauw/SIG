@@ -1,0 +1,56 @@
+[
+  {
+    "kode": 31,
+    "nama": "DKI Jakarta",
+    "tahun": 2024,
+    "luas": 660.98,
+    "populasi": 10684900,
+    "petani": 13416,
+    "lahan": 498.31
+  },
+  {
+    "kode": 32,
+    "nama": "Jawa Barat",
+    "tahun": 2024,
+    "luas": 37053.33,
+    "populasi": 50345200,
+    "petani": 3249879,
+    "lahan": 1475362.09
+  },
+  {
+    "kode": 33,
+    "nama": "Jawa Tengah",
+    "tahun": 2024,
+    "luas": 34347.43,
+    "populasi": 37892300,
+    "petani": 4218349,
+    "lahan": 1554777.14
+  },
+  {
+    "kode": 34,
+    "nama": "DI Yogyakarta",
+    "tahun": 2024,
+    "luas": 3170.64,
+    "populasi": 3759500,
+    "petani": 431133,
+    "lahan": 96976.13
+  },
+  {
+    "kode": 35,
+    "nama": "Jawa Timur",
+    "tahun": 2024,
+    "luas": 48036.84,
+    "populasi": 41814500,
+    "petani": 5676717,
+    "lahan": 1616985.05
+  },
+  {
+    "kode": 36,
+    "nama": "Banten",
+    "tahun": 2024,
+    "luas": 9352.77,
+    "populasi": 12431400,
+    "petani": 609226,
+    "lahan": 299090.79
+  }
+]

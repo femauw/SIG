@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Peta Jabodetabek</title>
+
+    <!-- Library Leaflet CSS -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        h3 {
+            background-color: #174a75;
+            color: white;
+            padding: 15px;
+            margin: 0;
+        }
+
+        #map {
+            height: 85vh;
+            width: 100%;
+        }
+
+        .panel {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        button {
+            display: block;
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h3>Peta Jabodetabek: Jakarta, Bogor, Depok, Tangerang, Bekasi</h3>
+
+    <div class="panel">
+        <b>Pilih Kota</b>
+
+        <button onclick="pilihKota('Jakarta')">Jakarta</button>
+        <button onclick="pilihKota('Bogor')">Bogor</button>
+        <button onclick="pilihKota('Depok')">Depok</button>
+        <button onclick="pilihKota('Tangerang')">Tangerang</button>
+        <button onclick="pilihKota('Bekasi')">Bekasi</button>
+        <button onclick="tampilkanSemua()">Tampilkan Semua</button>
+    </div>
+
+    <div id="map"></div>
+
+    <!-- Library Leaflet JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+
+        // Membuat peta dan menentukan titik tengah Jabodetabek
+        var map = L.map('map').setView([-6.3, 106.8], 10);
+
+        // Menambahkan basemap OpenStreetMap
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Data koordinat kota
+        var dataKota = {
+            "Jakarta": {
+                koordinat: [-6.2088, 106.8456]
+            },
+            "Bogor": {
+                koordinat: [-6.5950, 106.8167]
+            },
+            "Depok": {
+                koordinat: [-6.4025, 106.7942]
+            },
+            "Tangerang": {
+                koordinat: [-6.1781, 106.6319]
+            },
+            "Bekasi": {
+                koordinat: [-6.2383, 106.9756]
+            }
+        };
+
+        // Menyimpan marker
+        var markerKota = {};
+
+        // Membuat marker setiap kota
+        for (var kota in dataKota) {
+
+            var marker = L.marker(dataKota[kota].koordinat)
+                .addTo(map)
+                .bindPopup("<b>" + kota + "</b>");
+
+            markerKota[kota] = marker;
+        }
+
+        // Fungsi untuk menampilkan kota tertentu
+        function pilihKota(kota) {
+
+            map.setView(dataKota[kota].koordinat, 12);
+
+            markerKota[kota].openPopup();
+        }
+
+        // Fungsi untuk menampilkan seluruh kota
+        function tampilkanSemua() {
+
+            map.setView([-6.3, 106.8], 10);
+
+            for (var kota in markerKota) {
+                markerKota[kota].closePopup();
+            }
+        }
+
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Peta 04 - Provider</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>#map { height: 500px; }</style>
+</head>
+<body>
+  <div id="map"></div>
+  <script>
+    var kampus = [-6.3529245, 106.832612];
+    var map = L.map('map', { center: kampus, zoom: 16 });
+
+    var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+    });
+    var esriJalan = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri'
+    });
+    var esriTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri'
+    });
+
+    osm.addTo(map);
+    L.control.layers({
+      'OpenStreetMap': osm,
+      'Esri WorldStreetMap': esriJalan,
+      'Esri WorldTopoMap': esriTopo
+    }).addTo(map);
+
+    L.marker(kampus).addTo(map).bindPopup('Kampus B STT Terpadu Nurul Fikri');
+    window.addEventListener('load', function () { map.invalidateSize(); });
+  </script>
+</body>
+</html>
